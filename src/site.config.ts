@@ -22,12 +22,12 @@ export const siteConfig = {
   // Giscus 评论配置：部署完成后填入 repoId 与 categoryId（留空时不渲染评论区）
   giscus: {
     repo: 'XHR666/blog',
-    repoId: '',
+    repoId: 'R_kgDOWouBBQ',
     category: 'Announcements',
-    categoryId: '',
+    categoryId: 'DIC_kwDOWouBBc4DO0nj',
   },
   // Cloudflare Web Analytics：若控制台给出 JS snippet，将 token 填在这里（留空时不注入脚本）
   analytics: {
-    cfBeaconToken: '',
+    cfBeaconToken: '07435553cd7948699831b98ae30be19b',
   },
 } as const;
