@@ -1,0 +1,56 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import { localizePath, t, type Locale } from '@/i18n/utils';
+import { getPosts } from '@/lib/posts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const posts = await getPosts(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'posts.title')}
+  description={t(locale, 'posts.description')}
+>
+  <div class="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-16">
+    <header class="mb-10">
+      <h1 class="text-3xl font-semibold tracking-tight text-text">
+        {t(locale, 'posts.title')}
+      </h1>
+      <p class="mt-2 text-sm text-text-muted">{t(locale, 'posts.description')}</p>
+      <div class="mt-4 flex flex-wrap gap-2 text-xs">
+        <a
+          href={localizePath('/tags/', locale)}
+          class="rounded-full border border-border bg-bg-elevated px-3 py-1 text-text-muted transition-colors hover:border-border-strong hover:text-text"
+        >
+          {t(locale, 'posts.browseTags')}
+        </a>
+        <a
+          href={localizePath('/categories/', locale)}
+          class="rounded-full border border-border bg-bg-elevated px-3 py-1 text-text-muted transition-colors hover:border-border-strong hover:text-text"
+        >
+          {t(locale, 'posts.browseCategories')}
+        </a>
+      </div>
+    </header>
+
+    {
+      posts.length > 0 ? (
+        <div class="grid gap-4">
+          {posts.map((post) => (
+            <PostCard post={post} locale={locale} />
+          ))}
+        </div>
+      ) : (
+        <div class="soft-card p-8 text-center text-sm text-text-muted">
+          {t(locale, 'home.emptyPosts')}
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>

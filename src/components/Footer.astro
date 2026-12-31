@@ -1,0 +1,41 @@
+---
+import { siteConfig } from '@/site.config';
+import { localizePath, t, type Locale } from '@/i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const year = new Date().getFullYear();
+const rssHref = locale === 'zh' ? '/rss.xml' : '/en/rss.xml';
+---
+
+<footer class="mt-20 border-t border-border/80">
+  <div
+    class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-5 py-8 text-xs text-text-soft sm:flex-row sm:px-6"
+  >
+    <p>
+      © {year} {siteConfig.author} · {t(locale, 'footer.poweredBy')}
+    </p>
+    <div class="flex items-center gap-4">
+      <a href={localizePath('/tags/', locale)} class="transition-colors hover:text-text">
+        {t(locale, 'tags.title')}
+      </a>
+      <a href={localizePath('/categories/', locale)} class="transition-colors hover:text-text">
+        {t(locale, 'categories.title')}
+      </a>
+      <a href={rssHref} class="transition-colors hover:text-text">
+        {t(locale, 'footer.rss')}
+      </a>
+      <a
+        href={siteConfig.social.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-text"
+      >
+        GitHub
+      </a>
+    </div>
+  </div>
+</footer>

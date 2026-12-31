@@ -1,0 +1,74 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { t, type Locale } from '@/i18n/utils';
+import { projects } from '@/data/projects';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<BaseLayout
+  locale={locale}
+  title={t(locale, 'projects.title')}
+  description={t(locale, 'projects.description')}
+>
+  <div class="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-16">
+    <header class="mb-10">
+      <h1 class="text-3xl font-semibold tracking-tight text-text">
+        {t(locale, 'projects.title')}
+      </h1>
+      <p class="mt-2 text-sm text-text-muted">{t(locale, 'projects.description')}</p>
+    </header>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        projects.map((project) => (
+          <article class="soft-card soft-card-hover flex flex-col justify-between p-6">
+            <div>
+              <h2 class="text-lg font-semibold tracking-tight text-text">
+                {project.name[locale]}
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-text-muted">
+                {project.description[locale]}
+              </p>
+            </div>
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-1.5">
+                {project.tags.map((tag) => (
+                  <span class="rounded-full border border-border bg-bg-subtle px-2.5 py-0.5 text-xs text-text-muted">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <div class="flex items-center gap-3 text-xs font-medium text-accent">
+                {project.url && (
+                  <a
+                    href={project.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:underline"
+                  >
+                    {t(locale, 'projects.visit')}
+                  </a>
+                )}
+                {project.repo && (
+                  <a
+                    href={project.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:underline"
+                  >
+                    {t(locale, 'projects.source')}
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,144 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import TagList from '@/components/TagList.astro';
+import Giscus from '@/components/Giscus.astro';
+import BackendFeature from '@/components/BackendFeature.astro';
+import { formatDate, localizePath, t, type Locale } from '@/i18n/utils';
+import { estimateReadingTime, getPostSlug, type PostEntry } from '@/lib/posts';
+
+interface Props {
+  post: PostEntry;
+  locale: Locale;
+  translation?: PostEntry;
+}
+
+const { post, locale, translation } = Astro.props;
+const targetLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+const translationHref = translation
+  ? localizePath(`/posts/${getPostSlug(translation)}/`, targetLocale)
+  : undefined;
+const langSwitchHref = translationHref ?? localizePath('/', targetLocale);
+const minutes = estimateReadingTime(post.body, locale);
+const slug = getPostSlug(post);
+---
+
+<BaseLayout
+  locale={locale}
+  title={post.data.title}
+  description={post.data.description}
+  alternatePath={langSwitchHref}
+  includeHreflang={Boolean(translationHref)}
+  ogType="article"
+>
+  <div class="mx-auto max-w-3xl px-5 py-12 sm:px-6 sm:py-16">
+    <a
+      href={localizePath('/posts/', locale)}
+      class="inline-flex items-center gap-1.5 text-sm text-text-muted transition-colors hover:text-text"
+    >
+      <span aria-hidden="true">←</span>
+      {t(locale, 'posts.backToList')}
+    </a>
+
+    <article class="mt-8">
+      <header class="mb-10" data-pagefind-body>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-soft">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {t(locale, 'posts.publishedAt')} {formatDate(post.data.pubDate, locale)}
+          </time>
+          {
+            post.data.updatedDate && (
+              <>
+                <span aria-hidden="true">·</span>
+                <time datetime={post.data.updatedDate.toISOString()}>
+                  {t(locale, 'posts.updatedAt')} {formatDate(post.data.updatedDate, locale)}
+                </time>
+              </>
+            )
+          }
+          {
+            post.data.category && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={localizePath(
+                    `/categories/${encodeURIComponent(post.data.category)}/`,
+                    locale,
+                  )}
+                  class="transition-colors hover:text-accent"
+                >
+                  {post.data.category}
+                </a>
+              </>
+            )
+          }
+          <span aria-hidden="true">·</span>
+          <span>
+            {minutes} {t(locale, 'posts.readingTime')}
+          </span>
+        </div>
+
+        <h1 class="mt-4 text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+          {post.data.title}
+        </h1>
+
+        <p class="mt-4 text-base leading-relaxed text-text-muted">
+          {post.data.description}
+        </p>
+
+        {
+          post.data.tags.length > 0 && (
+            <div class="mt-5">
+              <TagList tags={post.data.tags} locale={locale} size="md" />
+            </div>
+          )
+        }
+
+        {
+          translationHref && (
+            <div class="mt-6 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-bg-subtle px-4 py-1.5 text-xs text-text-muted">
+              <span>{t(locale, 'posts.translationAvailable')}</span>
+              <a
+                href={translationHref}
+                hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
+                class="font-medium text-accent hover:underline"
+              >
+                {t(locale, 'posts.readTranslation')}
+              </a>
+            </div>
+          )
+        }
+      </header>
+
+      <div class="prose prose-soft max-w-none" data-pagefind-body>
+        <slot />
+      </div>
+
+      <!-- Reserved backend feature slot: hidden until /api/health reports "likes" -->
+      <BackendFeature feature="likes" class="mt-12 flex items-center justify-start">
+        <button
+          type="button"
+          data-like-button
+          data-slug={slug}
+          class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-bg-elevated px-5 py-2 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text"
+        >
+          <svg
+            class="h-4 w-4 text-accent"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+          </svg>
+          <span>{t(locale, 'posts.like')}</span>
+          <span data-like-count class="tabular-nums text-text-soft">0</span>
+        </button>
+      </BackendFeature>
+    </article>
+
+    <Giscus locale={locale} />
+  </div>
+</BaseLayout>

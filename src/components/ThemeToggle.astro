@@ -1,0 +1,155 @@
+---
+import { t, type Locale } from '@/i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const labels = {
+  system: t(locale, 'theme.system'),
+  light: t(locale, 'theme.light'),
+  dark: t(locale, 'theme.dark'),
+  label: t(locale, 'theme.label'),
+};
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  data-label-system={labels.system}
+  data-label-light={labels.light}
+  data-label-dark={labels.dark}
+  aria-label={labels.label}
+  title={labels.label}
+  class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-transparent text-text-muted transition-colors hover:border-border hover:bg-bg-elevated hover:text-text"
+>
+  <!-- System icon -->
+  <svg
+    data-icon="system"
+    class="h-[18px] w-[18px]"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2" y="3" width="20" height="14" rx="2" />
+    <path d="M8 21h8M12 17v4" />
+  </svg>
+  <!-- Sun icon -->
+  <svg
+    data-icon="light"
+    class="hidden h-[18px] w-[18px]"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+  </svg>
+  <!-- Moon icon -->
+  <svg
+    data-icon="dark"
+    class="hidden h-[18px] w-[18px]"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+</button>
+
+<script>
+  const STORAGE_KEY = 'blog-theme';
+  const ORDER = ['system', 'light', 'dark'] as const;
+  type ThemePref = (typeof ORDER)[number];
+
+  function getPref(): ThemePref {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch {
+      // Ignore storage errors.
+    }
+    return 'system';
+  }
+
+  function resolveTheme(pref: ThemePref): 'light' | 'dark' {
+    if (pref === 'light' || pref === 'dark') return pref;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function syncToggleUI(pref: ThemePref) {
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      btn.querySelectorAll<SVGElement>('[data-icon]').forEach((icon) => {
+        icon.classList.toggle('hidden', icon.dataset.icon !== pref);
+      });
+      const label =
+        pref === 'light'
+          ? btn.dataset.labelLight
+          : pref === 'dark'
+            ? btn.dataset.labelDark
+            : btn.dataset.labelSystem;
+      if (label) btn.setAttribute('title', label);
+    });
+  }
+
+  function applyTheme(pref: ThemePref, emit = true) {
+    const effective = resolveTheme(pref);
+    document.documentElement.dataset.theme = effective;
+    document.documentElement.dataset.themePref = pref;
+    syncToggleUI(pref);
+    if (emit) {
+      window.dispatchEvent(
+        new CustomEvent('themechange', {
+          detail: { theme: effective, preference: pref },
+        }),
+      );
+    }
+  }
+
+  function initThemeToggle() {
+    const pref = getPref();
+    syncToggleUI(pref);
+
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = getPref();
+        const next = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
+        try {
+          window.localStorage.setItem(STORAGE_KEY, next);
+        } catch {
+          // Ignore storage errors.
+        }
+        applyTheme(next, true);
+      });
+    });
+  }
+
+  // Listen to OS theme changes when preference is "system".
+  const win = window as Window & { __blogThemeMediaBound?: boolean };
+  if (!win.__blogThemeMediaBound) {
+    win.__blogThemeMediaBound = true;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', () => {
+      if (getPref() === 'system') {
+        applyTheme('system', true);
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initThemeToggle);
+</script>

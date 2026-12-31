@@ -1,0 +1,158 @@
+---
+import { t, type Locale } from '@/i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<dialog
+  id="search-dialog"
+  class="search-dialog m-auto w-[min(92vw,620px)] rounded-[1.25rem] border border-border-strong bg-bg-solid p-0 text-text shadow-2xl"
+  aria-label={t(locale, 'search.title')}
+  data-placeholder={t(locale, 'search.placeholder')}
+  data-loading={locale === 'zh' ? '正在加载搜索索引…' : 'Loading search index…'}
+  data-dev-notice={t(locale, 'search.devNotice')}
+>
+  <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+    <span class="text-sm font-medium text-text">{t(locale, 'search.title')}</span>
+    <button
+      type="button"
+      data-search-close
+      aria-label={t(locale, 'nav.close')}
+      class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-text-muted transition-colors hover:bg-bg-subtle hover:text-text"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+  <div class="max-h-[68vh] overflow-y-auto px-5 py-4">
+    <div id="pagefind-container"></div>
+    <p id="pagefind-fallback" class="hidden py-6 text-center text-sm text-text-muted">
+      {t(locale, 'search.devNotice')}
+    </p>
+  </div>
+  <div class="border-t border-border px-5 py-2.5 text-right text-xs text-text-soft">
+    {t(locale, 'search.hint')}
+  </div>
+</dialog>
+
+<script>
+  type PagefindWindow = Window & {
+    PagefindUI?: new (options: Record<string, unknown>) => unknown;
+    __blogSearchKeysBound?: boolean;
+    __blogPagefindLoading?: Promise<boolean>;
+  };
+
+  const w = window as PagefindWindow;
+
+  function loadPagefindAssets(): Promise<boolean> {
+    if (w.PagefindUI) return Promise.resolve(true);
+    if (w.__blogPagefindLoading) return w.__blogPagefindLoading;
+
+    const base = '/pagefind';
+    const cssHref = `${base}/pagefind-ui.css`;
+    const jsSrc = `${base}/pagefind-ui.js`;
+
+    if (!document.querySelector(`link[data-pagefind-css]`)) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = cssHref;
+      link.dataset.pagefindCss = 'true';
+      document.head.appendChild(link);
+    }
+
+    w.__blogPagefindLoading = new Promise<boolean>((resolve) => {
+      const script = document.createElement('script');
+      script.src = jsSrc;
+      script.defer = true;
+      script.onload = () => resolve(Boolean(w.PagefindUI));
+      script.onerror = () => {
+        w.__blogPagefindLoading = undefined;
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+
+    return w.__blogPagefindLoading;
+  }
+
+  async function ensureSearchInitialized(dialog: HTMLDialogElement) {
+    const container = dialog.querySelector<HTMLElement>('#pagefind-container');
+    const fallback = dialog.querySelector<HTMLElement>('#pagefind-fallback');
+    if (!container || container.dataset.initialized === 'true') return;
+
+    container.innerHTML = `<p class="py-4 text-center text-sm text-text-muted">${dialog.dataset.loading || 'Loading…'}</p>`;
+
+    const ok = await loadPagefindAssets();
+    if (!ok || !w.PagefindUI) {
+      container.innerHTML = '';
+      fallback?.classList.remove('hidden');
+      return;
+    }
+
+    fallback?.classList.add('hidden');
+    container.innerHTML = '';
+    new w.PagefindUI({
+      element: '#pagefind-container',
+      bundlePath: '/pagefind/',
+      showSubResults: true,
+      showImages: false,
+      translations: {
+        placeholder: dialog.dataset.placeholder || 'Search…',
+      },
+    });
+    container.dataset.initialized = 'true';
+  }
+
+  function openSearch() {
+    const dialog = document.querySelector<HTMLDialogElement>('#search-dialog');
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    void ensureSearchInitialized(dialog).then(() => {
+      requestAnimationFrame(() => {
+        const input = dialog.querySelector<HTMLInputElement>('.pagefind-ui__search-input');
+        input?.focus();
+      });
+    });
+  }
+
+  function initSearch() {
+    const dialog = document.querySelector<HTMLDialogElement>('#search-dialog');
+    if (!dialog) return;
+
+    document.querySelectorAll<HTMLButtonElement>('[data-search-open]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', openSearch);
+    });
+
+    dialog.querySelectorAll<HTMLButtonElement>('[data-search-close]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => dialog.close());
+    });
+
+    if (dialog.dataset.backdropBound !== 'true') {
+      dialog.dataset.backdropBound = 'true';
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    }
+  }
+
+  if (!w.__blogSearchKeysBound) {
+    w.__blogSearchKeysBound = true;
+    document.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        openSearch();
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initSearch);
+</script>

@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Worker name must match the name created in the Cloudflare dashboard.
+  "name": "blog",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Only /api/* invokes the Worker; all static assets are served free without counting toward Worker requests.
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [
+    {
+      "pattern": "blog.xferoni66.top",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // Future backend bindings can be added here:
+  // "d1_databases": [{ "binding": "DB", "database_name": "blog-db", "database_id": "<id>" }],
+  // "kv_namespaces": [{ "binding": "KV", "id": "<id>" }],
+  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "blog-media" }]
+}

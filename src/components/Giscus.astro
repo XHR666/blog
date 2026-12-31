@@ -1,0 +1,87 @@
+---
+import { siteConfig } from '@/site.config';
+import { t, type Locale } from '@/i18n/utils';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { repo, repoId, category, categoryId } = siteConfig.giscus;
+const enabled = Boolean(repo && repoId && category && categoryId);
+const giscusLang = locale === 'zh' ? 'zh-CN' : 'en';
+---
+
+{
+  enabled && (
+    <section
+      class="mt-14 border-t border-border pt-10"
+      aria-label={t(locale, 'posts.comments')}
+      data-giscus-section
+      data-repo={repo}
+      data-repo-id={repoId}
+      data-category={category}
+      data-category-id={categoryId}
+      data-lang={giscusLang}
+    >
+      <h2 class="mb-6 text-lg font-semibold tracking-tight text-text">
+        {t(locale, 'posts.comments')}
+      </h2>
+      <div data-giscus-mount />
+    </section>
+  )
+}
+
+<script>
+  function getGiscusTheme(): string {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light';
+  }
+
+  function syncGiscusTheme(theme?: string) {
+    const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+    if (!iframe?.contentWindow) return;
+    const giscusTheme = theme === 'dark' ? 'dark_dimmed' : 'light';
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: giscusTheme } } },
+      'https://giscus.app',
+    );
+  }
+
+  function mountGiscus() {
+    const section = document.querySelector<HTMLElement>('[data-giscus-section]');
+    const mount = section?.querySelector<HTMLElement>('[data-giscus-mount]');
+    if (!section || !mount || mount.dataset.mounted === 'true') return;
+
+    mount.dataset.mounted = 'true';
+    mount.innerHTML = '';
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.setAttribute('data-repo', section.dataset.repo || '');
+    script.setAttribute('data-repo-id', section.dataset.repoId || '');
+    script.setAttribute('data-category', section.dataset.category || '');
+    script.setAttribute('data-category-id', section.dataset.categoryId || '');
+    script.setAttribute('data-mapping', 'pathname');
+    script.setAttribute('data-strict', '0');
+    script.setAttribute('data-reactions-enabled', '1');
+    script.setAttribute('data-emit-metadata', '0');
+    script.setAttribute('data-input-position', 'top');
+    script.setAttribute('data-theme', getGiscusTheme());
+    script.setAttribute('data-lang', section.dataset.lang || 'zh-CN');
+    script.setAttribute('data-loading', 'lazy');
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+    mount.appendChild(script);
+  }
+
+  const win = window as Window & { __blogGiscusThemeBound?: boolean };
+  if (!win.__blogGiscusThemeBound) {
+    win.__blogGiscusThemeBound = true;
+    window.addEventListener('themechange', (event) => {
+      const custom = event as CustomEvent<{ theme?: string }>;
+      syncGiscusTheme(custom.detail?.theme ?? document.documentElement.dataset.theme);
+    });
+  }
+
+  document.addEventListener('astro:page-load', mountGiscus);
+</script>

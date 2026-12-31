@@ -1,0 +1,190 @@
+---
+import { siteConfig } from '@/site.config';
+import { localizePath, t, type Locale } from '@/i18n/utils';
+import ThemeToggle from './ThemeToggle.astro';
+import LangSwitch from './LangSwitch.astro';
+
+interface Props {
+  locale: Locale;
+  alternatePath?: string;
+}
+
+const { locale, alternatePath } = Astro.props;
+
+const navItems = [
+  { href: localizePath('/', locale), label: t(locale, 'nav.home'), key: '/' },
+  { href: localizePath('/posts/', locale), label: t(locale, 'nav.posts'), key: '/posts' },
+  { href: localizePath('/archive/', locale), label: t(locale, 'nav.archive'), key: '/archive' },
+  { href: localizePath('/projects/', locale), label: t(locale, 'nav.projects'), key: '/projects' },
+  { href: localizePath('/friends/', locale), label: t(locale, 'nav.friends'), key: '/friends' },
+  { href: localizePath('/about/', locale), label: t(locale, 'nav.about'), key: '/about' },
+];
+
+const currentPath = Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/';
+
+function isActive(key: string): boolean {
+  if (key === '/') return currentPath === '/';
+  return currentPath === key || currentPath.startsWith(`${key}/`);
+}
+---
+
+<header class="sticky top-0 z-40 border-b border-border/70 bg-bg/75 backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-5 sm:px-6">
+    <a
+      href={localizePath('/', locale)}
+      class="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-text transition-opacity hover:opacity-80"
+    >
+      <span
+        class="h-2.5 w-2.5 rounded-full"
+        style="background: linear-gradient(135deg, var(--color-accent-warm), var(--color-accent-hex));"
+        aria-hidden="true"
+      ></span>
+      <span>{siteConfig.title[locale]}</span>
+    </a>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+      {
+        navItems.map((item) => {
+          const active = isActive(item.key);
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'rounded-full px-3 py-1.5 text-sm transition-colors',
+                active
+                  ? 'bg-bg-subtle font-medium text-text'
+                  : 'text-text-muted hover:bg-bg-elevated hover:text-text',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        data-search-open
+        aria-label={t(locale, 'nav.search')}
+        title={`${t(locale, 'nav.search')} (⌘K / Ctrl+K)`}
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-transparent text-text-muted transition-colors hover:border-border hover:bg-bg-elevated hover:text-text"
+      >
+        <svg
+          class="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+
+      <ThemeToggle locale={locale} />
+      <LangSwitch locale={locale} alternatePath={alternatePath} />
+
+      <!-- Mobile menu trigger -->
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        aria-expanded="false"
+        aria-controls="mobile-nav-drawer"
+        aria-label={t(locale, 'nav.menu')}
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-transparent text-text-muted transition-colors hover:border-border hover:bg-bg-elevated hover:text-text md:hidden"
+      >
+        <svg
+          data-menu-open
+          class="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <svg
+          data-menu-close
+          class="hidden h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <nav
+    id="mobile-nav-drawer"
+    hidden
+    class="border-t border-border bg-bg/95 px-5 py-3 backdrop-blur-md md:hidden"
+    aria-label="Mobile navigation"
+  >
+    <div class="flex flex-col gap-1">
+      {
+        navItems.map((item) => {
+          const active = isActive(item.key);
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'rounded-xl px-3.5 py-2.5 text-sm transition-colors',
+                active
+                  ? 'bg-bg-subtle font-medium text-text'
+                  : 'text-text-muted hover:bg-bg-elevated hover:text-text',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })
+      }
+    </div>
+  </nav>
+</header>
+
+<script>
+  function initMobileMenu() {
+    const toggle = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
+    const drawer = document.querySelector<HTMLElement>('#mobile-nav-drawer');
+    if (!toggle || !drawer || toggle.dataset.bound === 'true') return;
+
+    toggle.dataset.bound = 'true';
+    const openIcon = toggle.querySelector<SVGElement>('[data-menu-open]');
+    const closeIcon = toggle.querySelector<SVGElement>('[data-menu-close]');
+
+    const setOpen = (open: boolean) => {
+      drawer.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      openIcon?.classList.toggle('hidden', open);
+      closeIcon?.classList.toggle('hidden', !open);
+    };
+
+    toggle.addEventListener('click', () => {
+      setOpen(drawer.hidden);
+    });
+
+    drawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+  }
+
+  document.addEventListener('astro:page-load', initMobileMenu);
+</script>

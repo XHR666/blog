@@ -1,0 +1,34 @@
+---
+interface Props {
+  feature: string;
+  class?: string;
+}
+
+const { feature, class: className } = Astro.props;
+---
+
+<div hidden data-backend-feature={feature} class={className}>
+  <slot />
+</div>
+
+<script>
+  import { getBackendFeatures } from '@/lib/api';
+
+  async function revealBackendFeatures() {
+    const nodes = document.querySelectorAll<HTMLElement>('[data-backend-feature]');
+    if (nodes.length === 0) return;
+
+    const features = await getBackendFeatures();
+    if (features.length === 0) return;
+
+    const enabled = new Set(features);
+    nodes.forEach((node) => {
+      const name = node.dataset.backendFeature;
+      if (name && enabled.has(name)) {
+        node.hidden = false;
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', revealBackendFeatures);
+</script>

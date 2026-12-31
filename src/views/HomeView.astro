@@ -1,0 +1,172 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import HeroScene from '@/components/three/HeroScene';
+import { siteConfig } from '@/site.config';
+import { localizePath, t, type Locale } from '@/i18n/utils';
+import { getPosts } from '@/lib/posts';
+import { projects } from '@/data/projects';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const recentPosts = (await getPosts(locale)).slice(0, 5);
+const featuredProjects = projects.filter((p) => p.featured).slice(0, 4);
+---
+
+<BaseLayout locale={locale}>
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden border-b border-border/60">
+    <div class="hero-orb-fallback" aria-hidden="true">
+      <div class="hero-orb-blob hero-orb-blob-1"></div>
+      <div class="hero-orb-blob hero-orb-blob-2"></div>
+      <div class="hero-orb-blob hero-orb-blob-3"></div>
+    </div>
+
+    <div
+      class="relative mx-auto grid min-h-[min(78vh,620px)] max-w-5xl grid-cols-1 items-center gap-10 px-5 py-16 sm:px-6 md:grid-cols-12 md:py-20"
+    >
+      <div class="relative z-10 md:col-span-7">
+        <div class="flex items-center gap-3.5">
+          <img
+            src={siteConfig.avatar}
+            alt={siteConfig.author}
+            width="52"
+            height="52"
+            data-fallback-src="/favicon.svg"
+            class="h-13 w-13 rounded-full border border-border-strong bg-bg-subtle object-cover shadow-sm"
+            loading="eager"
+          />
+          <span class="text-sm text-text-muted">{t(locale, 'home.greeting')}</span>
+        </div>
+
+        <h1 class="mt-5 text-4xl font-semibold tracking-tight text-text sm:text-5xl">
+          {siteConfig.author}
+        </h1>
+
+        <p class="mt-4 max-w-xl text-base leading-relaxed text-text-muted sm:text-lg">
+          {siteConfig.description[locale]}
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <a
+            href={localizePath('/posts/', locale)}
+            class="inline-flex items-center gap-2 rounded-full bg-text px-5 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-88"
+          >
+            {t(locale, 'home.viewPosts')}
+            <span aria-hidden="true">→</span>
+          </a>
+          <a
+            href={localizePath('/about/', locale)}
+            class="inline-flex items-center rounded-full border border-border-strong bg-bg-elevated px-5 py-2.5 text-sm font-medium text-text backdrop-blur-sm transition-colors hover:bg-bg-subtle"
+          >
+            {t(locale, 'home.aboutMe')}
+          </a>
+        </div>
+      </div>
+
+      <!-- 3D Fluid Orb Island (falls back to CSS radial blobs above) -->
+      <div
+        class="pointer-events-none relative mx-auto aspect-square w-full max-w-[340px] md:col-span-5 md:max-w-none"
+      >
+        <HeroScene client:only="react" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Posts -->
+  <section class="mx-auto max-w-5xl px-5 pt-16 sm:px-6">
+    <div class="mb-6 flex items-baseline justify-between gap-4">
+      <h2 class="text-xl font-semibold tracking-tight text-text">
+        {t(locale, 'home.recentPosts')}
+      </h2>
+      <a
+        href={localizePath('/posts/', locale)}
+        class="text-sm text-text-muted transition-colors hover:text-accent"
+      >
+        {t(locale, 'home.allPosts')} →
+      </a>
+    </div>
+
+    {
+      recentPosts.length > 0 ? (
+        <div class="grid gap-4">
+          {recentPosts.map((post) => (
+            <PostCard post={post} locale={locale} />
+          ))}
+        </div>
+      ) : (
+        <div class="soft-card p-8 text-center text-sm text-text-muted">
+          {t(locale, 'home.emptyPosts')}
+        </div>
+      )
+    }
+  </section>
+
+  <!-- Featured Projects -->
+  {
+    featuredProjects.length > 0 && (
+      <section class="mx-auto max-w-5xl px-5 pt-16 sm:px-6">
+        <div class="mb-6 flex items-baseline justify-between gap-4">
+          <h2 class="text-xl font-semibold tracking-tight text-text">
+            {t(locale, 'home.featuredProjects')}
+          </h2>
+          <a
+            href={localizePath('/projects/', locale)}
+            class="text-sm text-text-muted transition-colors hover:text-accent"
+          >
+            {t(locale, 'home.allProjects')} →
+          </a>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          {featuredProjects.map((project) => (
+            <article class="soft-card soft-card-hover flex flex-col justify-between p-6">
+              <div>
+                <h3 class="text-base font-semibold tracking-tight text-text">
+                  {project.name[locale]}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-text-muted">
+                  {project.description[locale]}
+                </p>
+              </div>
+              <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-1.5">
+                  {project.tags.map((tag) => (
+                    <span class="rounded-full border border-border bg-bg-subtle px-2.5 py-0.5 text-xs text-text-muted">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <div class="flex items-center gap-3 text-xs font-medium text-accent">
+                  {project.url && (
+                    <a
+                      href={project.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="hover:underline"
+                    >
+                      {t(locale, 'projects.visit')}
+                    </a>
+                  )}
+                  {project.repo && (
+                    <a
+                      href={project.repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="hover:underline"
+                    >
+                      {t(locale, 'projects.source')}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
