@@ -23,11 +23,34 @@ export async function getPosts(locale: Locale): Promise<PostEntry[]> {
   return all.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 }
 
+export async function getFeaturedPosts(locale: Locale, limit = 3): Promise<PostEntry[]> {
+  const posts = await getPosts(locale);
+  const featured = posts.filter((post) => post.data.featured);
+  if (featured.length >= limit) return featured.slice(0, limit);
+
+  const ids = new Set(featured.map((post) => post.id));
+  const filler = posts.filter((post) => !ids.has(post.id));
+  return [...featured, ...filler].slice(0, limit);
+}
+
 export async function getTranslation(entry: PostEntry): Promise<PostEntry | undefined> {
   const targetLocale: Locale = getPostLocale(entry) === 'zh' ? 'en' : 'zh';
   const slug = getPostSlug(entry);
   const candidates = await getPosts(targetLocale);
   return candidates.find((candidate) => getPostSlug(candidate) === slug);
+}
+
+export async function getAdjacentPosts(
+  entry: PostEntry,
+): Promise<{ prev?: PostEntry; next?: PostEntry }> {
+  const posts = await getPosts(getPostLocale(entry));
+  const index = posts.findIndex((p) => p.id === entry.id);
+  if (index === -1) return {};
+  return {
+    // posts are sorted newest-first: next is newer (index - 1), prev is older (index + 1)
+    next: index > 0 ? posts[index - 1] : undefined,
+    prev: index < posts.length - 1 ? posts[index + 1] : undefined,
+  };
 }
 
 export function getAllTags(posts: PostEntry[]): { tag: string; count: number }[] {
@@ -40,18 +63,6 @@ export function getAllTags(posts: PostEntry[]): { tag: string; count: number }[]
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN'));
-}
-
-export function getAllCategories(posts: PostEntry[]): { category: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const post of posts) {
-    const cat = post.data.category;
-    if (!cat) continue;
-    counts.set(cat, (counts.get(cat) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .map(([category, count]) => ({ category, count }))
-    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category, 'zh-CN'));
 }
 
 export function groupByYear(posts: PostEntry[]): { year: number; posts: PostEntry[] }[] {
@@ -69,11 +80,21 @@ export function groupByYear(posts: PostEntry[]): { year: number; posts: PostEntr
 
 export function estimateReadingTime(body: string | undefined, locale: Locale): number {
   if (!body) return 1;
-  // Strip MDX imports, JSX tags, and fenced code markers roughly.
-  const cleaned = body
+
+  // Separate fenced code blocks so code density is measured at ~100 lines/min.
+  let codeLines = 0;
+  const withoutCode = body.replace(/```[\s\S]*?```/g, (block) => {
+    const lines = block.split('\n').length - 2;
+    if (lines > 0) codeLines += lines;
+    return ' ';
+  });
+
+  const cleaned = withoutCode
     .replace(/^import\s.+$/gm, '')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/[#>*_`~-]/g, ' ');
+    .replace(/[#>*_`~|\-[\]()]/g, ' ');
+
+  const codeMinutes = codeLines / 100;
 
   if (locale === 'zh') {
     const cjkChars = (cleaned.match(/[\u4e00-\u9fff]/g) ?? []).length;
@@ -81,9 +102,9 @@ export function estimateReadingTime(body: string | undefined, locale: Locale): n
       .replace(/[\u4e00-\u9fff]/g, ' ')
       .split(/\s+/)
       .filter(Boolean).length;
-    return Math.max(1, Math.ceil(cjkChars / 400 + latinWords / 200));
+    return Math.max(1, Math.ceil(cjkChars / 350 + latinWords / 220 + codeMinutes));
   }
 
   const words = cleaned.split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / 200));
+  return Math.max(1, Math.ceil(words / 220 + codeMinutes));
 }

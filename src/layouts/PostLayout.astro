@@ -1,6 +1,9 @@
 ---
+import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import TagList from '@/components/TagList.astro';
+import Toc from '@/components/Toc.astro';
+import Figure from '@/components/Figure.astro';
 import Giscus from '@/components/Giscus.astro';
 import BackendFeature from '@/components/BackendFeature.astro';
 import { formatDate, localizePath, t, type Locale } from '@/i18n/utils';
@@ -9,10 +12,13 @@ import { estimateReadingTime, getPostSlug, type PostEntry } from '@/lib/posts';
 interface Props {
   post: PostEntry;
   locale: Locale;
+  headings: MarkdownHeading[];
   translation?: PostEntry;
+  prevPost?: PostEntry;
+  nextPost?: PostEntry;
 }
 
-const { post, locale, translation } = Astro.props;
+const { post, locale, headings, translation, prevPost, nextPost } = Astro.props;
 const targetLocale: Locale = locale === 'zh' ? 'en' : 'zh';
 const translationHref = translation
   ? localizePath(`/posts/${getPostSlug(translation)}/`, targetLocale)
@@ -29,116 +35,143 @@ const slug = getPostSlug(post);
   alternatePath={langSwitchHref}
   includeHreflang={Boolean(translationHref)}
   ogType="article"
+  ogImage={post.data.cover}
+  publishedTime={post.data.pubDate}
 >
-  <div class="mx-auto max-w-3xl px-5 py-12 sm:px-6 sm:py-16">
-    <a
-      href={localizePath('/posts/', locale)}
-      class="inline-flex items-center gap-1.5 text-sm text-text-muted transition-colors hover:text-text"
-    >
-      <span aria-hidden="true">←</span>
-      {t(locale, 'posts.backToList')}
-    </a>
+  <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
 
-    <article class="mt-8">
-      <header class="mb-10" data-pagefind-body>
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-soft">
-          <time datetime={post.data.pubDate.toISOString()}>
-            {t(locale, 'posts.publishedAt')} {formatDate(post.data.pubDate, locale)}
-          </time>
-          {
-            post.data.updatedDate && (
-              <>
-                <span aria-hidden="true">·</span>
-                <time datetime={post.data.updatedDate.toISOString()}>
+  <div class="mx-auto max-w-6xl px-5 pt-10 pb-28 sm:px-8 sm:pt-14 lg:pb-20">
+    <div class="mb-10 flex items-center justify-between gap-4 border-b border-rule pb-4">
+      <a
+        href={localizePath('/posts/', locale)}
+        class="kicker inline-flex items-center gap-2 transition-colors hover:text-ink"
+      >
+        <span aria-hidden="true">←</span>
+        {t(locale, 'posts.backToList')}
+      </a>
+      <span class="kicker">
+        {formatDate(post.data.pubDate, locale)} · {minutes} {t(locale, 'posts.readingTime')}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,40rem)_14rem] lg:justify-between lg:gap-16">
+      <article class="min-w-0" data-pagefind-body>
+        <header class="mb-10">
+          <h1
+            transition:name={`post-${locale}-${slug}`}
+            class="font-serif text-[clamp(2rem,4.2vw,3rem)] leading-[1.16] font-medium tracking-[-0.02em] text-ink"
+          >
+            {post.data.title}
+          </h1>
+
+          <p class="mt-5 font-serif text-lg leading-relaxed italic text-ink-muted sm:text-[1.2rem]">
+            {post.data.description}
+          </p>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-4">
+            <TagList tags={post.data.tags} locale={locale} />
+            {
+              post.data.updatedDate && (
+                <span class="kicker">
                   {t(locale, 'posts.updatedAt')} {formatDate(post.data.updatedDate, locale)}
-                </time>
-              </>
-            )
-          }
+                </span>
+              )
+            }
+          </div>
+
           {
-            post.data.category && (
-              <>
-                <span aria-hidden="true">·</span>
-                <a
-                  href={localizePath(
-                    `/categories/${encodeURIComponent(post.data.category)}/`,
-                    locale,
-                  )}
-                  class="transition-colors hover:text-accent"
-                >
-                  {post.data.category}
-                </a>
-              </>
+            post.data.cover && post.data.coverAlt && (
+              <div class="mt-8">
+                <Figure
+                  image={post.data.cover}
+                  alt={post.data.coverAlt}
+                  loading="eager"
+                />
+              </div>
             )
           }
-          <span aria-hidden="true">·</span>
-          <span>
-            {minutes} {t(locale, 'posts.readingTime')}
-          </span>
+        </header>
+
+        <div class="prose">
+          <slot />
         </div>
 
-        <h1 class="mt-4 text-3xl font-semibold tracking-tight text-text sm:text-4xl">
-          {post.data.title}
-        </h1>
+        <footer class="mt-14 space-y-8 border-t border-rule pt-8">
+          {
+            translationHref && (
+              <div class="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+                <span class="kicker">{t(locale, 'posts.translationAvailable')}</span>
+                <a
+                  href={translationHref}
+                  hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
+                  class="underline decoration-accent underline-offset-4 transition-colors hover:text-accent"
+                >
+                  {t(locale, 'posts.readTranslation')}
+                </a>
+              </div>
+            )
+          }
 
-        <p class="mt-4 text-base leading-relaxed text-text-muted">
-          {post.data.description}
-        </p>
+          <!-- Reserved backend feature slot: hidden until /api/health reports "likes" -->
+          <BackendFeature feature="likes" class="flex items-center">
+            <button
+              type="button"
+              data-like-button
+              data-slug={slug}
+              class="inline-flex cursor-pointer items-center gap-2 rounded-[2px] border border-rule px-4 py-1.5 text-xs tracking-wide text-ink-muted transition-colors hover:border-rule-strong hover:text-ink"
+            >
+              <span>{t(locale, 'posts.like')}</span>
+              <span data-like-count class="tabular-nums text-ink-faint">0</span>
+            </button>
+          </BackendFeature>
 
-        {
-          post.data.tags.length > 0 && (
-            <div class="mt-5">
-              <TagList tags={post.data.tags} locale={locale} size="md" />
-            </div>
-          )
-        }
-
-        {
-          translationHref && (
-            <div class="mt-6 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-bg-subtle px-4 py-1.5 text-xs text-text-muted">
-              <span>{t(locale, 'posts.translationAvailable')}</span>
-              <a
-                href={translationHref}
-                hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
-                class="font-medium text-accent hover:underline"
+          {
+            (prevPost || nextPost) && (
+              <nav
+                aria-label="Adjacent posts"
+                class="grid grid-cols-1 gap-6 border-t border-rule pt-8 sm:grid-cols-2"
               >
-                {t(locale, 'posts.readTranslation')}
-              </a>
-            </div>
-          )
-        }
-      </header>
+                <div>
+                  {prevPost && (
+                    <a
+                      href={localizePath(`/posts/${getPostSlug(prevPost)}/`, locale)}
+                      class="group block"
+                    >
+                      <span class="kicker">← {t(locale, 'posts.prevPost')}</span>
+                      <span class="mt-1.5 block font-serif text-lg leading-snug text-ink transition-colors group-hover:text-accent">
+                        {prevPost.data.title}
+                      </span>
+                    </a>
+                  )}
+                </div>
+                <div class="sm:text-right">
+                  {nextPost && (
+                    <a
+                      href={localizePath(`/posts/${getPostSlug(nextPost)}/`, locale)}
+                      class="group block"
+                    >
+                      <span class="kicker">{t(locale, 'posts.nextPost')} →</span>
+                      <span class="mt-1.5 block font-serif text-lg leading-snug text-ink transition-colors group-hover:text-accent">
+                        {nextPost.data.title}
+                      </span>
+                    </a>
+                  )}
+                </div>
+              </nav>
+            )
+          }
+        </footer>
+      </article>
 
-      <div class="prose prose-soft max-w-none" data-pagefind-body>
-        <slot />
-      </div>
+      <Toc headings={headings} locale={locale} />
+    </div>
 
-      <!-- Reserved backend feature slot: hidden until /api/health reports "likes" -->
-      <BackendFeature feature="likes" class="mt-12 flex items-center justify-start">
-        <button
-          type="button"
-          data-like-button
-          data-slug={slug}
-          class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border bg-bg-elevated px-5 py-2 text-sm text-text-muted transition-colors hover:border-border-strong hover:text-text"
-        >
-          <svg
-            class="h-4 w-4 text-accent"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-          </svg>
-          <span>{t(locale, 'posts.like')}</span>
-          <span data-like-count class="tabular-nums text-text-soft">0</span>
-        </button>
-      </BackendFeature>
-    </article>
-
-    <Giscus locale={locale} />
+    <div class="max-w-[40rem]">
+      <Giscus locale={locale} />
+    </div>
   </div>
+
+  <script>
+    import '@/scripts/reading/index.ts';
+  </script>
 </BaseLayout>

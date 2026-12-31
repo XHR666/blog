@@ -4,23 +4,19 @@ import { localizePath, type Locale } from '@/i18n/utils';
 interface Props {
   tags: string[];
   locale: Locale;
-  size?: 'sm' | 'md';
 }
 
-const { tags, locale, size = 'sm' } = Astro.props;
+const { tags, locale } = Astro.props;
 ---
 
 {
   tags.length > 0 && (
-    <ul class="flex flex-wrap gap-1.5" aria-label="Tags">
+    <ul class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted" aria-label="Tags">
       {tags.map((tag) => (
         <li>
           <a
-            href={localizePath(`/tags/${encodeURIComponent(tag)}/`, locale)}
-            class:list={[
-              'inline-flex items-center rounded-full border border-border bg-bg-subtle text-text-muted transition-colors hover:border-border-strong hover:text-text',
-              size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-xs',
-            ]}
+            href={localizePath(`/posts/?tag=${encodeURIComponent(tag)}`, locale)}
+            class="transition-colors hover:text-accent"
           >
             #{tag}
           </a>

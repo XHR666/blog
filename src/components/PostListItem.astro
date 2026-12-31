@@ -1,0 +1,63 @@
+---
+import { formatDate, localizePath, t, type Locale } from '@/i18n/utils';
+import { estimateReadingTime, getPostSlug, type PostEntry } from '@/lib/posts';
+import TagList from './TagList.astro';
+
+interface Props {
+  post: PostEntry;
+  locale: Locale;
+  index?: number;
+}
+
+const { post, locale, index } = Astro.props;
+const slug = getPostSlug(post);
+const href = localizePath(`/posts/${slug}/`, locale);
+const minutes = estimateReadingTime(post.body, locale);
+const num = index !== undefined ? String(index + 1).padStart(2, '0') : undefined;
+---
+
+<article class="post-row grid grid-cols-1 gap-2 border-b border-rule py-7 sm:grid-cols-[8.5rem_1fr] sm:gap-8">
+  <div class="flex items-baseline gap-3 sm:flex-col sm:gap-1.5">
+    {
+      num && (
+        <span class="font-serif text-lg font-medium text-accent tabular-nums" aria-hidden="true">
+          {num}
+        </span>
+      )
+    }
+    <time
+      datetime={post.data.pubDate.toISOString()}
+      class="text-xs tracking-wide text-ink-faint tabular-nums"
+    >
+      {formatDate(post.data.pubDate, locale)}
+    </time>
+  </div>
+
+  <div class="min-w-0">
+    <h3 class="font-serif text-[clamp(1.32rem,2.4vw,1.65rem)] leading-snug font-medium tracking-[-0.015em] text-ink">
+      <a href={href} transition:name={`post-${locale}-${slug}`} class="post-row__title">
+        {post.data.title}
+      </a>
+    </h3>
+
+    <p class="mt-2.5 max-w-[38rem] text-sm leading-relaxed text-ink-muted sm:text-[0.94rem]">
+      {post.data.description}
+    </p>
+
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="text-xs text-ink-faint tabular-nums">
+          {minutes} {t(locale, 'posts.readingTime')}
+        </span>
+        <TagList tags={post.data.tags} locale={locale} />
+      </div>
+      <a
+        href={href}
+        class="inline-flex items-center gap-1 text-xs font-medium tracking-wider text-ink-muted transition-colors hover:text-accent"
+      >
+        {t(locale, 'posts.readMore')}
+        <span class="post-row__arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+</article>

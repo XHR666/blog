@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import PostLayout from '@/layouts/PostLayout.astro';
-import { getTranslation, type PostEntry } from '@/lib/posts';
+import { getAdjacentPosts, getTranslation, type PostEntry } from '@/lib/posts';
 import type { Locale } from '@/i18n/utils';
 
 interface Props {
@@ -10,10 +10,18 @@ interface Props {
 }
 
 const { post, locale } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const translation = await getTranslation(post);
+const { prev, next } = await getAdjacentPosts(post);
 ---
 
-<PostLayout post={post} locale={locale} translation={translation}>
+<PostLayout
+  post={post}
+  locale={locale}
+  headings={headings}
+  translation={translation}
+  prevPost={prev}
+  nextPost={next}
+>
   <Content />
 </PostLayout>

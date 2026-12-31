@@ -16,7 +16,7 @@ const href = alternatePath ?? getAlternatePath(Astro.url, targetLocale);
   hreflang={targetLocale === 'zh' ? 'zh-CN' : 'en'}
   aria-label={t(locale, 'nav.langSwitchLabel')}
   title={t(locale, 'nav.langSwitchLabel')}
-  class="inline-flex h-9 items-center justify-center rounded-full border border-transparent px-2.5 text-xs font-medium tracking-wide text-text-muted transition-colors hover:border-border hover:bg-bg-elevated hover:text-text"
+  class="inline-flex h-9 items-center justify-center rounded-[2px] px-2 text-xs font-medium tracking-widest text-ink-muted transition-colors hover:text-ink"
 >
   {t(locale, 'nav.langSwitch')}
 </a>

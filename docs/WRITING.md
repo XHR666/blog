@@ -1,45 +1,51 @@
 # 写作指南
 
-所有文章以 Markdown（`.md`）或 MDX（`.mdx`）文件形式存放在仓库中，提交并 `git push` 到 GitHub `main` 分支后，Cloudflare Workers Builds 会自动重新构建并发布。
+所有文章以 Markdown（`.md`）或 MDX（`.mdx`）文件存放在仓库中，`git push` 到 `main` 分支后由 Cloudflare Workers Builds 自动构建并发布。
 
 ## 目录与双语规则
 
-- 中文文章放在：`src/content/posts/zh/<slug>.mdx`（或 `.md`），访问路径为 `/posts/<slug>/`
-- 英文文章放在：`src/content/posts/en/<slug>.mdx`（或 `.md`），访问路径为 `/en/posts/<slug>/`
+- 中文文章：`src/content/posts/zh/<slug>.mdx`（访问 `/posts/<slug>/`）
+- 英文文章：`src/content/posts/en/<slug>.mdx`（访问 `/en/posts/<slug>/`）
 
-只要中英文文件使用相同的 `<slug>`，站点就会自动识别它们互为译文，并在文章头部提示语言切换链接、同时生成 `hreflang` 标签。如果只写其中一种语言也没关系，语言切换按钮会自动跳到另一种语言的首页。
+中英文使用相同的 `<slug>` 会自动关联为互译文章，页面底部显示语言切换入口并自动输出 `hreflang`。
 
 ## Frontmatter 字段
 
 ```yaml
 ---
 title: 文章标题
-description: 一句话摘要（用于列表卡片、SEO 与 RSS）
-pubDate: 2026-12-31
-updatedDate: 2027-01-05   # 可选
-category: 随笔             # 可选
-tags:                     # 可选，默认为空数组
-  - Astro
-  - 随笔
-draft: false              # 可选；为 true 时生产构建不会发布
-cover: /images/demo.png   # 可选
+description: 一句话摘要（用于目录页、SEO 与 RSS）
+pubDate: 2026-12-28
+updatedDate: 2026-12-30   # 可选
+tags:
+  - Cloudflare
+  - 工程
+featured: true            # 可选：标记为首页精选
+draft: false              # 可选：为 true 时生产构建跳过
+cover: ../../../assets/posts/desk.jpg   # 可选：需同时提供 coverAlt
+coverAlt: 清晨窗光下的书桌
 ---
 ```
 
-## 在文章中嵌入 3D 组件
+## 正文配图（自动优化）
 
-使用 `.mdx` 后缀即可引入 React Three Fiber 组件。请务必加上 `client:visible`，确保滚动到该区域时才加载 Three.js：
+将图片放在 `src/assets/posts/` 下，通过 `Figure.astro` 引入即可自动生成多尺寸响应式 WebP：
 
 ```mdx
-import FloatingShapes from '@/components/three/FloatingShapes';
+import Figure from '@/components/Figure.astro';
+import desk from '@/assets/posts/desk.jpg';
 
-<FloatingShapes client:visible />
+<Figure
+  image={desk}
+  alt="木质书桌上的笔记本与咖啡"
+  caption="图 1 · 工具退到幕后之后，留出来的才是写作本身。"
+/>
 ```
 
-新增自定义 3D 组件建议放在 `src/components/three/` 目录下，并复用 `webgl.ts` 中的 `canUseWebGL()` 和 `prefersReducedMotion()` 做降级处理。
+## 代码块
 
-## 更新个人信息、项目与友链
+围栏代码块会在构建期自动通过 `rehypeCodeFrame` 包裹语言标签与一键复制按钮，并使用 Shiki 双主题高亮（亮色 `github-light`，暗色 `vesper`）。
 
-- 站点标题、简介、头像、社交链接、Giscus 与统计配置：`src/site.config.ts`
-- 项目作品集：`src/data/projects.ts`
-- 友链列表：`src/data/friends.ts`
+## 标签筛选与归档
+
+所有文章集中展示在 `/posts/`（英文 `/en/posts/`），按年份分组并支持 `?tag=<标签>` 纯前端即时筛选；文章页内的 `#tag` 链接也会直接跳至筛选后的归档视图。

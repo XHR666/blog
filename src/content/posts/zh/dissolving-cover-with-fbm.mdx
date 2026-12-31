@@ -1,0 +1,86 @@
+---
+title: 用 fBm 噪声画一张会溶解的封面
+description: 为什么我删掉了首屏旋转的 3D 流体球，改用全出血的 5 层 fBm 墨水溶解转场，以及让两个端点绝对干净的数学边界。
+pubDate: 2026-12-10
+tags:
+  - WebGL
+  - 图形学
+  - 设计
+featured: true
+cover: ../../../assets/posts/dusk.jpg
+coverAlt: 黄昏蓝调时刻的低饱和薄云与安静的城市屋顶天际线
+---
+
+import Figure from '@/components/Figure.astro';
+import dusk from '@/assets/posts/dusk.jpg';
+
+第一版首页右侧放了一个漂浮的 3D 流体球。它很好看，但仔细看下来有两个硬伤：第一，它和博客内容毫无关系，只是一个「能跑 Three.js」的摆件；第二，容器是固定正方形，噪声顶点向外位移后很容易超出视锥，结果在手机和窄屏电脑上都会切出一个生硬的平边。
+
+与其把 3D 当作悬浮在角落里的装饰，不如让它承担一个更安静、更有叙事感的动作：**像翻开一本书的黑色封皮一样，随滚动把墨层有机地溶解开，露出底下的目录页。** 全屏 `PlaneGeometry(2, 2)` 永远铺满视口，从根源上消灭了被裁切的边界。
+
+## 用 5 层 fBm 和域翘曲做墨水纹理
+
+生硬的逐像素噪声看起来像电视雪花，真正的墨水在宣纸上晕开，同时拥有大尺度的团块和细微的边缘毛刺。做法是叠加 5 层倍频（octaves）的 2D Simplex 噪声，再用一层噪声去扭曲另一层的采样坐标（Domain Warping）：
+
+```glsl
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amplitude = 0.5;
+  float frequency = 1.0;
+  for (int i = 0; i < 5; i++) {
+    value += amplitude * snoise(p * frequency);
+    frequency *= 2.0;
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+  vec2 p = (uv - 0.5) * vec2(uResolution.x / uResolution.y, 1.0) * 2.4;
+  p += vec2(uTime * 0.025, -uTime * 0.018);
+
+  vec2 q = vec2(fbm(p), fbm(p + vec2(5.2, 1.3)));
+  float f = fbm(p + 0.35 * q);
+  float noiseVal = clamp(0.5 + 0.75 * f, 0.0, 1.0);
+
+  float threshold = mix(-uFeather, 1.0 + uFeather, uProgress);
+  float alpha = smoothstep(threshold - uFeather, threshold + uFeather, noiseVal);
+  gl_FragColor = vec4(uInk, alpha);
+}
+```
+
+### 关键参数取舍
+
+| 参数 | 取值 | 作用 |
+| --- | --- | --- |
+| `octaves` | `5` | 平衡细腻度与移动端 GPU 开销 |
+| `lacunarity` | `2.0` | 每一层频率翻倍 |
+| `gain` | `0.5` | 每一层振幅减半 |
+| `uFeather` | `0.12` | 溶解边缘的羽化过渡宽度 |
+| `pixelRatio` | `min(dpr, 1.5)` | 防止 3× 手机屏幕过载掉帧 |
+
+## 端点必须绝对干净
+
+写溶解 Shader 最容易踩的坑是 `uProgress = 0` 时边缘已经漏出底色，或者 `uProgress = 1` 时画面还残着几粒黑点。解决方法非常简单，只需要把采样到的 `noiseVal` 显式 `clamp` 到 `[0, 1]`，并把阈值外扩一个 `feather`：
+
+- 当 `uProgress = 0.0` 时，`threshold = -uFeather`，于是 `edge1 = threshold + uFeather = 0.0`。因为 `noiseVal >= 0.0`，`smoothstep` 的结果恒等于 **`1.0`**，画面 100% 实心无透底。
+- 当 `uProgress = 1.0` 时，`threshold = 1.0 + uFeather`，于是 `edge0 = threshold - uFeather = 1.0`。因为 `noiseVal <= 1.0`，`smoothstep` 的结果恒等于 **`0.0`**，画面 100% 清零无残留。
+
+> 好的动效在技术上应该是严丝合缝的，但在感受上应该几乎不被察觉——你不会想起「这里有个 Shader」，只会觉得翻页很顺。
+
+<Figure
+  image={dusk}
+  alt="黄昏薄云与安静的城市屋顶"
+  caption="图 1 · 好的有机纹理从不尖叫，就像黄昏里缓缓铺开的云层。"
+/>
+
+## 性能与生命周期底线
+
+为了不让首页的一段转场拖垮整个站点，这次重构把所有约束都写成了硬规则：
+
+1. **按需隔离**：Three.js 仅通过 `await import('three')` 在首页首屏组件中动态加载，文章页和归档页完全不含 WebGL 运行时。
+2. **宽高比防拉伸**：采样坐标先乘以 `uResolution.x / uResolution.y`，竖屏手机和超宽显示器上墨团比例保持自然。
+3. **休眠策略**：`IntersectionObserver` 监听首屏离开视口、`visibilitychange` 监听后台切页、以及 `uProgress >= 0.999` 溶解完成后，均立即停止 `requestAnimationFrame`。
+4. **严格销毁**：切页前依次取消 RAF、释放 geometry / material / renderer 显存、`ctx.revert()` 销毁 GSAP / ScrollTrigger、移除 ticker 回调并执行 `lenis.destroy()`。
+5. **优雅降级**：若设备不支持 WebGL 或开启了 `prefers-reduced-motion`，自动回退到纯 CSS 渐变透明与静态排版的目录页，绝不黑屏或报错。

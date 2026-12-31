@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import MaskHeading from '@/components/MaskHeading.astro';
 import { t, type Locale } from '@/i18n/utils';
 import { friends } from '@/data/friends';
 
@@ -15,52 +16,58 @@ const { locale } = Astro.props;
   title={t(locale, 'friends.title')}
   description={t(locale, 'friends.description')}
 >
-  <div class="mx-auto max-w-4xl px-5 py-12 sm:px-6 sm:py-16">
-    <header class="mb-10">
-      <h1 class="text-3xl font-semibold tracking-tight text-text">
+  <div class="mx-auto max-w-6xl px-5 pt-14 pb-20 sm:px-8 sm:pt-20">
+    <header class="border-b border-rule pb-8" data-mask-group>
+      <p class="kicker mb-3">{t(locale, 'friends.description')}</p>
+      <MaskHeading
+        as="h1"
+        class="font-serif text-[clamp(2.4rem,5vw,3.6rem)] leading-[1.1] font-medium tracking-[-0.02em] text-ink"
+      >
         {t(locale, 'friends.title')}
-      </h1>
-      <p class="mt-2 text-sm text-text-muted">{t(locale, 'friends.description')}</p>
+      </MaskHeading>
     </header>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <ul class="divide-y divide-rule border-b border-rule">
       {
-        friends.map((friend) => (
-          <a
-            href={friend.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="soft-card soft-card-hover flex items-start gap-4 p-5"
-          >
-            {friend.avatar ? (
-              <img
-                src={friend.avatar}
-                alt={friend.name}
-                width="48"
-                height="48"
-                data-fallback-src="/favicon.svg"
-                class="h-12 w-12 shrink-0 rounded-full border border-border bg-bg-subtle object-cover"
-                loading="lazy"
-              />
-            ) : (
-              <div
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-bg-subtle text-sm font-semibold text-accent"
-                aria-hidden="true"
-              >
-                {friend.name.slice(0, 1).toUpperCase()}
+        friends.map((friend, index) => (
+          <li>
+            <a
+              href={friend.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="post-row grid grid-cols-1 gap-3 py-7 sm:grid-cols-[8.5rem_1fr_auto] sm:items-baseline sm:gap-8"
+            >
+              <span class="font-serif text-lg text-accent tabular-nums">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <div class="flex items-start gap-4">
+                {friend.avatar && (
+                  <img
+                    src={friend.avatar}
+                    alt={friend.name}
+                    width="36"
+                    height="36"
+                    data-fallback-src="/favicon.svg"
+                    class="mt-0.5 h-9 w-9 shrink-0 rounded-[2px] border border-rule object-cover grayscale-[20%]"
+                    loading="lazy"
+                  />
+                )}
+                <div>
+                  <h2 class="post-row__title inline font-serif text-xl font-medium text-ink">
+                    {friend.name}
+                  </h2>
+                  <p class="mt-1.5 max-w-[36rem] text-sm leading-relaxed text-ink-muted">
+                    {friend.description[locale]}
+                  </p>
+                </div>
               </div>
-            )}
-            <div class="min-w-0">
-              <h2 class="truncate font-semibold text-text">{friend.name}</h2>
-              <p class="mt-1 line-clamp-2 text-sm leading-relaxed text-text-muted">
-                {friend.description[locale]}
-              </p>
-            </div>
-          </a>
+              <span class="kicker post-row__arrow">{friend.url.replace(/^https?:\/\//, '')} →</span>
+            </a>
+          </li>
         ))
       }
-    </div>
+    </ul>
 
-    <p class="mt-8 text-xs text-text-soft">{t(locale, 'friends.applyHint')}</p>
+    <p class="mt-8 text-xs text-ink-faint">{t(locale, 'friends.applyHint')}</p>
   </div>
 </BaseLayout>

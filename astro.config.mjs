@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
-import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { codeFrameTransformer } from './src/lib/rehype-code-frame';
 
 export default defineConfig({
   site: 'https://blog.xferoni66.top',
@@ -17,7 +17,6 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    react(),
     sitemap({
       i18n: {
         defaultLocale: 'zh',
@@ -32,9 +31,10 @@ export default defineConfig({
     shikiConfig: {
       themes: {
         light: 'github-light',
-        dark: 'github-dark-dimmed',
+        dark: 'vesper',
       },
       defaultColor: false,
+      transformers: [codeFrameTransformer()],
     },
   },
   vite: {

@@ -13,6 +13,8 @@
    - **部署命令（Deploy command）**：`npx wrangler deploy`
 5. 点击部署（Deploy）。如果构建时提示 pnpm 版本问题，可在构建变量中设置 `PNPM_VERSION=12.18.0`。
 
+> 注：本站点目前采用 **Workers + Static Assets** 部署（非旧版 Pages）。静态页面不计入 Worker 免费请求额度，仅 `/api/*` 触发 Worker。
+
 ## 2. 绑定自定义域名 `blog.xferoni66.top`
 
 `wrangler.jsonc` 已配置 `custom_domain: true`。如果首次部署后尚未自动绑定：

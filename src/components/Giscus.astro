@@ -15,7 +15,7 @@ const giscusLang = locale === 'zh' ? 'zh-CN' : 'en';
 {
   enabled && (
     <section
-      class="mt-14 border-t border-border pt-10"
+      class="mt-16 border-t border-rule pt-10"
       aria-label={t(locale, 'posts.comments')}
       data-giscus-section
       data-repo={repo}
@@ -24,9 +24,7 @@ const giscusLang = locale === 'zh' ? 'zh-CN' : 'en';
       data-category-id={categoryId}
       data-lang={giscusLang}
     >
-      <h2 class="mb-6 text-lg font-semibold tracking-tight text-text">
-        {t(locale, 'posts.comments')}
-      </h2>
+      <h2 class="mb-6 font-serif text-xl font-medium text-ink">{t(locale, 'posts.comments')}</h2>
       <div data-giscus-mount />
     </section>
   )

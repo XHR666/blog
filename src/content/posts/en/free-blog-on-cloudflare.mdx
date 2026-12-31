@@ -1,0 +1,91 @@
+---
+title: A Zero-Cost Personal Blog on Cloudflare's Free Tier
+description: How to host a static-first Astro 7 journal with a reserved backend entry on Cloudflare Workers + Static Assets—no VPS required.
+pubDate: 2026-12-28
+tags:
+  - Cloudflare
+  - Engineering
+  - Web
+featured: true
+cover: ../../../assets/posts/desk.jpg
+coverAlt: A wooden desk in soft morning window light with an open notebook, fountain pen, and black coffee
+---
+
+import Figure from '@/components/Figure.astro';
+import desk from '@/assets/posts/desk.jpg';
+
+The biggest friction in keeping a personal blog is rarely writing HTML—it is babysitting a server for a handful of essays. Renewals, OS patches, reverse proxies, and certificate glitches quietly drain the energy meant for writing.
+
+When your domain already sits on Cloudflare, you do not need a server at all. The free tier is generous enough to run a static journal indefinitely while keeping a clean doorway open for a future backend[^1].
+
+## Why Workers + Static Assets
+
+Historically, static sites on Cloudflare lived on Pages. Starting in 2025, Cloudflare steers new projects toward **Workers + Static Assets**:
+
+| Aspect | Cloudflare Pages | Workers + Static Assets |
+| --- | --- | --- |
+| Static requests | Free, unlimited | Free, unlimited (does not count as Worker invocations) |
+| Backend entry | Separate `functions/` folder | Same `worker/index.ts` with native bindings |
+| Routing control | `_routes.json` | Explicit `run_worker_first` patterns |
+| Direction | Maintenance mode | Recommended default |
+
+The single most important line is `run_worker_first`. Scoping it to `["/api/*"]` ensures every HTML page, stylesheet, image, and search index is served directly from the edge without waking the Worker or spending the 100k daily request allowance.
+
+## Minimal Configuration
+
+One `wrangler.jsonc` at the repository root describes the entire deployment:
+
+```jsonc
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blog",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [{ "pattern": "blog.xferoni66.top", "custom_domain": true }]
+}
+```
+
+Publishing a new essay takes two familiar commands:
+
+```bash
+pnpm build
+git add -A && git commit -m "post: add new note" && git push
+```
+
+> The system you keep writing on for years is rarely the one with the most features—it is the one you can push to at midnight and close your laptop without worry.
+
+## Free-Tier Headroom
+
+For a personal journal, the relevant free limits look like this:
+
+| Resource | Free Allowance | Typical Usage |
+| --- | --- | --- |
+| Static Assets | Unlimited | All pages, fonts, images, Pagefind index |
+| Worker invocations | 100,000 / day | Only `/api/*` requests |
+| Workers Builds | 3,000 min / month | ~1 minute per push |
+| Web Analytics | Free, cookie-free | Lightweight client beacon |
+
+### Leave a Doorway, Skip the Furniture
+
+Right now `worker/api.ts` implements only `GET /api/health`, while likes and view counters return `501`. The frontend queries `/api/health` through `src/lib/api.ts` and keeps interactive controls hidden until the backend explicitly advertises them in `features`. When you are ready for dynamic data later, uncomment the D1/KV binding or point `PUBLIC_API_BASE` at an external service[^2].
+
+---
+
+<Figure
+  image={desk}
+  alt="Open paper notebook, black fountain pen, and ceramic cup of coffee on a wooden desk"
+  caption="Fig. 1 — When the tooling steps out of the way, what remains is simply writing."
+/>
+
+## Closing Note
+
+Building a blog is wonderfully easy to over-engineer. Strip away the idle server, the unneeded framework runtime, and the visual noise, and what is left ages much better.
+
+[^1]: The repository stays public so Giscus comments can use GitHub Discussions directly. Any private secret belongs in Cloudflare via `wrangler secret put`, never in Git.
+[^2]: External backend configuration and CORS expectations are documented in `docs/BACKEND.md`.

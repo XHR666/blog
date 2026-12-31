@@ -1,172 +1,149 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PostCard from '@/components/PostCard.astro';
-import HeroScene from '@/components/three/HeroScene';
+import MaskHeading from '@/components/MaskHeading.astro';
+import PostListItem from '@/components/PostListItem.astro';
+import GuidePath from '@/components/GuidePath.astro';
 import { siteConfig } from '@/site.config';
 import { localizePath, t, type Locale } from '@/i18n/utils';
-import { getPosts } from '@/lib/posts';
-import { projects } from '@/data/projects';
+import { getFeaturedPosts } from '@/lib/posts';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const recentPosts = (await getPosts(locale)).slice(0, 5);
-const featuredProjects = projects.filter((p) => p.featured).slice(0, 4);
+const featuredPosts = await getFeaturedPosts(locale, 3);
 ---
 
 <BaseLayout locale={locale}>
-  <!-- Hero Section -->
-  <section class="relative overflow-hidden border-b border-border/60">
-    <div class="hero-orb-fallback" aria-hidden="true">
-      <div class="hero-orb-blob hero-orb-blob-1"></div>
-      <div class="hero-orb-blob hero-orb-blob-2"></div>
-      <div class="hero-orb-blob hero-orb-blob-3"></div>
-    </div>
-
+  <!-- Hero: Editorial cover with Three.js fBm ink-dissolve pinned transition -->
+  <section data-hero class="hero border-b border-rule">
+    <!-- Underlying table-of-contents masthead (always visible without motion / after dissolve) -->
     <div
-      class="relative mx-auto grid min-h-[min(78vh,620px)] max-w-5xl grid-cols-1 items-center gap-10 px-5 py-16 sm:px-6 md:grid-cols-12 md:py-20"
+      class="hero-under relative z-0 mx-auto flex min-h-[calc(100svh-4rem)] max-w-6xl flex-col justify-between px-5 py-14 sm:px-8 sm:py-20"
     >
-      <div class="relative z-10 md:col-span-7">
-        <div class="flex items-center gap-3.5">
-          <img
-            src={siteConfig.avatar}
-            alt={siteConfig.author}
-            width="52"
-            height="52"
-            data-fallback-src="/favicon.svg"
-            class="h-13 w-13 rounded-full border border-border-strong bg-bg-subtle object-cover shadow-sm"
-            loading="eager"
-          />
-          <span class="text-sm text-text-muted">{t(locale, 'home.greeting')}</span>
-        </div>
-
-        <h1 class="mt-5 text-4xl font-semibold tracking-tight text-text sm:text-5xl">
-          {siteConfig.author}
-        </h1>
-
-        <p class="mt-4 max-w-xl text-base leading-relaxed text-text-muted sm:text-lg">
-          {siteConfig.description[locale]}
-        </p>
-
-        <div class="mt-8 flex flex-wrap items-center gap-3">
-          <a
-            href={localizePath('/posts/', locale)}
-            class="inline-flex items-center gap-2 rounded-full bg-text px-5 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-88"
-          >
-            {t(locale, 'home.viewPosts')}
-            <span aria-hidden="true">→</span>
-          </a>
-          <a
-            href={localizePath('/about/', locale)}
-            class="inline-flex items-center rounded-full border border-border-strong bg-bg-elevated px-5 py-2.5 text-sm font-medium text-text backdrop-blur-sm transition-colors hover:bg-bg-subtle"
-          >
-            {t(locale, 'home.aboutMe')}
-          </a>
-        </div>
+      <div class="flex items-center justify-between gap-4 border-b border-rule pb-4">
+        <span class="kicker">{t(locale, 'home.issueLabel')}</span>
+        <span class="kicker">{siteConfig.location[locale]}</span>
       </div>
 
-      <!-- 3D Fluid Orb Island (falls back to CSS radial blobs above) -->
-      <div
-        class="pointer-events-none relative mx-auto aspect-square w-full max-w-[340px] md:col-span-5 md:max-w-none"
-      >
-        <HeroScene client:only="react" />
+      <div class="my-auto py-12">
+        <p class="kicker mb-5 text-accent">{siteConfig.kicker[locale]}</p>
+        <h1 class="font-serif text-[clamp(3rem,8vw,6.2rem)] leading-[1.04] font-medium tracking-[-0.03em] text-ink">
+          {siteConfig.author}
+        </h1>
+        <p class="mt-6 max-w-xl font-serif text-[clamp(1.2rem,2.4vw,1.6rem)] leading-relaxed text-ink-muted">
+          {siteConfig.tagline[locale]}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-4">
+        <a
+          href={localizePath('/posts/', locale)}
+          class="inline-flex items-center gap-2 text-sm font-medium text-ink underline decoration-accent underline-offset-4 transition-colors hover:text-accent"
+        >
+          {t(locale, 'home.allPosts')}
+          <span aria-hidden="true">→</span>
+        </a>
+        <a
+          href={localizePath('/about/', locale)}
+          class="kicker transition-colors hover:text-ink"
+        >
+          {t(locale, 'nav.about')}
+        </a>
+      </div>
+    </div>
+
+    <!-- CSS solid ink cover layer (used before WebGL mounts and as graceful fallback) -->
+    <div class="hero-ink" aria-hidden="true"></div>
+
+    <!-- Three.js WebGL canvas host (dynamically mounted only on home page) -->
+    <div class="hero-canvas-host" aria-hidden="true"></div>
+
+    <!-- Cover typography overlaid cleanly above the ink canvas -->
+    <div class="hero-cover mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
+      <div class="flex items-center justify-between border-b border-current/20 pb-4">
+        <span class="hero-cover__muted text-[0.72rem] font-medium tracking-[0.16em] uppercase">
+          {siteConfig.coverKicker[locale]}
+        </span>
+        <span class="hero-cover__muted text-[0.72rem] font-medium tracking-[0.16em] uppercase">
+          {siteConfig.title[locale]}
+        </span>
+      </div>
+
+      <div class="my-auto py-12">
+        <p class="font-serif text-[clamp(2.8rem,7.6vw,5.8rem)] leading-[1.1] font-medium tracking-[-0.025em]">
+          {siteConfig.coverTitle[locale]}
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-current/20 pt-4">
+        <span class="hero-cover__muted text-xs tracking-[0.14em] uppercase">
+          {t(locale, 'home.scrollHint')}
+        </span>
+        <span class="hero-cover__muted font-serif text-lg" aria-hidden="true">↓</span>
       </div>
     </div>
   </section>
 
-  <!-- Recent Posts -->
-  <section class="mx-auto max-w-5xl px-5 pt-16 sm:px-6">
-    <div class="mb-6 flex items-baseline justify-between gap-4">
-      <h2 class="text-xl font-semibold tracking-tight text-text">
-        {t(locale, 'home.recentPosts')}
-      </h2>
+  <!-- Editor's Note: Scroll-linked word reveal -->
+  <section class="mx-auto max-w-6xl px-5 py-24 sm:px-8 sm:py-32">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-[8.5rem_1fr] md:gap-10">
+      <div class="pt-2">
+        <span class="kicker">{t(locale, 'home.editorNote')}</span>
+      </div>
+      <p
+        data-word-reveal
+        class="max-w-[38rem] font-serif text-[clamp(1.38rem,2.7vw,1.95rem)] leading-[1.68] font-normal tracking-[-0.01em] text-ink"
+      >
+        {siteConfig.intro[locale]}
+      </p>
+    </div>
+  </section>
+
+  <!-- Selected / Featured Articles -->
+  <section class="mx-auto max-w-6xl border-t border-rule px-5 pt-16 pb-10 sm:px-8 sm:pt-20">
+    <div class="mb-10 flex items-baseline justify-between gap-4">
+      <MaskHeading
+        as="h2"
+        class="font-serif text-[clamp(1.85rem,3.6vw,2.6rem)] leading-tight font-medium tracking-[-0.02em] text-ink"
+      >
+        {t(locale, 'home.featured')}
+      </MaskHeading>
       <a
         href={localizePath('/posts/', locale)}
-        class="text-sm text-text-muted transition-colors hover:text-accent"
+        class="kicker inline-flex items-center gap-1.5 transition-colors hover:text-accent"
       >
-        {t(locale, 'home.allPosts')} →
+        {t(locale, 'home.allPosts')}
+        <span aria-hidden="true">→</span>
       </a>
     </div>
 
     {
-      recentPosts.length > 0 ? (
-        <div class="grid gap-4">
-          {recentPosts.map((post) => (
-            <PostCard post={post} locale={locale} />
-          ))}
+      featuredPosts.length > 0 ? (
+        <div class="relative md:grid md:grid-cols-[2.5rem_1fr] md:gap-8">
+          <div class="hidden md:block">
+            <GuidePath class="h-full" />
+          </div>
+          <div class="border-t border-rule">
+            {featuredPosts.map((post, i) => (
+              <PostListItem post={post} locale={locale} index={i} />
+            ))}
+          </div>
         </div>
       ) : (
-        <div class="soft-card p-8 text-center text-sm text-text-muted">
-          {t(locale, 'home.emptyPosts')}
-        </div>
+        <p class="py-10 text-sm text-ink-muted">{t(locale, 'home.emptyPosts')}</p>
       )
     }
+
+    <div class="mt-10 flex justify-end">
+      <a
+        href={localizePath('/posts/', locale)}
+        class="inline-flex items-center gap-2 font-serif text-base text-ink underline decoration-accent underline-offset-4 transition-colors hover:text-accent"
+      >
+        {t(locale, 'home.allPosts')}
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
   </section>
-
-  <!-- Featured Projects -->
-  {
-    featuredProjects.length > 0 && (
-      <section class="mx-auto max-w-5xl px-5 pt-16 sm:px-6">
-        <div class="mb-6 flex items-baseline justify-between gap-4">
-          <h2 class="text-xl font-semibold tracking-tight text-text">
-            {t(locale, 'home.featuredProjects')}
-          </h2>
-          <a
-            href={localizePath('/projects/', locale)}
-            class="text-sm text-text-muted transition-colors hover:text-accent"
-          >
-            {t(locale, 'home.allProjects')} →
-          </a>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          {featuredProjects.map((project) => (
-            <article class="soft-card soft-card-hover flex flex-col justify-between p-6">
-              <div>
-                <h3 class="text-base font-semibold tracking-tight text-text">
-                  {project.name[locale]}
-                </h3>
-                <p class="mt-2 text-sm leading-relaxed text-text-muted">
-                  {project.description[locale]}
-                </p>
-              </div>
-              <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap gap-1.5">
-                  {project.tags.map((tag) => (
-                    <span class="rounded-full border border-border bg-bg-subtle px-2.5 py-0.5 text-xs text-text-muted">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-                <div class="flex items-center gap-3 text-xs font-medium text-accent">
-                  {project.url && (
-                    <a
-                      href={project.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="hover:underline"
-                    >
-                      {t(locale, 'projects.visit')}
-                    </a>
-                  )}
-                  {project.repo && (
-                    <a
-                      href={project.repo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="hover:underline"
-                    >
-                      {t(locale, 'projects.source')}
-                    </a>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-    )
-  }
 </BaseLayout>

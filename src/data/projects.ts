@@ -16,10 +16,10 @@ export const projects: ProjectItem[] = [
       en: 'Personal Blog',
     },
     description: {
-      zh: '基于 Astro、Three.js 与 Cloudflare Workers 搭建的柔和简约双语博客，预留 /api/* 后端入口。',
-      en: 'A gentle, bilingual blog built with Astro, Three.js, and Cloudflare Workers, with a reserved /api/* backend entry.',
+      zh: '克制的杂志排版风中英双语个人期刊，首页按需动态加载 Three.js 实现 fBm 墨水溶解转场，预留 /api/* 后端入口。',
+      en: 'A restrained, editorial bilingual journal with a lazy Three.js fBm ink-dissolve cover and a reserved /api/* backend entry.',
     },
-    tags: ['Astro', 'Three.js', 'Cloudflare'],
+    tags: ['Astro', 'GSAP', 'Three.js', 'Cloudflare'],
     url: 'https://blog.xferoni66.top',
     repo: 'https://github.com/XHR666/blog',
     featured: true,

@@ -1,0 +1,87 @@
+---
+import type { MarkdownHeading } from 'astro';
+import { t, type Locale } from '@/i18n/utils';
+
+interface Props {
+  headings: MarkdownHeading[];
+  locale: Locale;
+}
+
+const { headings, locale } = Astro.props;
+const items = headings.filter(
+  (h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label',
+);
+---
+
+{
+  items.length > 0 && (
+    <>
+      <!-- Desktop sticky right rail -->
+      <aside class="hidden lg:block" aria-label={t(locale, 'posts.toc')}>
+        <nav class="sticky top-24">
+          <p class="kicker mb-3">{t(locale, 'posts.toc')}</p>
+          <ul class="space-y-0.5">
+            {items.map((item) => (
+              <li>
+                <a
+                  href={`#${item.slug}`}
+                  data-toc-link
+                  class:list={['toc-link', item.depth === 3 && 'toc-link--sub']}
+                >
+                  {item.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <!-- Mobile floating trigger + dialog -->
+      <button
+        type="button"
+        data-toc-open
+        class="fixed right-5 bottom-6 z-40 inline-flex cursor-pointer items-center gap-2 rounded-[2px] border border-rule-strong bg-paper px-3.5 py-2 text-xs font-medium tracking-widest text-ink lg:hidden"
+        aria-haspopup="dialog"
+        aria-controls="toc-dialog"
+      >
+        <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-accent" />
+        {t(locale, 'posts.toc')}
+      </button>
+
+      <dialog
+        id="toc-dialog"
+        class="editorial-dialog m-auto w-[min(90vw,360px)] rounded-[2px] border border-rule-strong bg-paper p-0 text-ink lg:hidden"
+        aria-label={t(locale, 'posts.toc')}
+      >
+        <div class="flex items-center justify-between border-b border-rule px-5 py-3.5">
+          <span class="kicker">{t(locale, 'posts.toc')}</span>
+          <button
+            type="button"
+            data-toc-close
+            aria-label={t(locale, 'nav.close')}
+            class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[2px] text-ink-muted hover:text-ink"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <nav class="max-h-[60vh] overflow-y-auto px-5 py-4" data-lenis-prevent>
+          <ul class="space-y-0.5">
+            {items.map((item) => (
+              <li>
+                <a
+                  href={`#${item.slug}`}
+                  data-toc-link
+                  class:list={['toc-link', item.depth === 3 && 'toc-link--sub']}
+                >
+                  {item.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </dialog>
+    </>
+  )
+}

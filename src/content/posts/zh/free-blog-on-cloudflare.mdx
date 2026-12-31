@@ -1,0 +1,91 @@
+---
+title: 在 Cloudflare 免费套餐上，搭一个不花钱的博客
+description: 只有域名、没有服务器时，如何用 Astro 7 与 Cloudflare Workers + Static Assets 搭一个静态优先、同时预留后端入口的个人博客。
+pubDate: 2026-12-28
+tags:
+  - Cloudflare
+  - 建站
+  - 工程
+featured: true
+cover: ../../../assets/posts/desk.jpg
+coverAlt: 清晨柔和窗光下的原木书桌、纸质笔记本、钢笔与黑咖啡
+---
+
+import Figure from '@/components/Figure.astro';
+import desk from '@/assets/posts/desk.jpg';
+
+搭建个人博客最常遇到的阻力，往往不是「不会写页面」，而是不想为了偶尔写下的几篇文章长期维护一台服务器。续费、打补丁、反代证书、担心流量突发——这些琐碎很快会消耗掉写作本身的意愿。
+
+当域名已经托管在 Cloudflare 上时，其实不需要服务器。Cloudflare 的免费套餐足够让一个静态站点稳定运行多年，而且还能在同一个项目里安静地留好一扇未来接后端的门[^1]。
+
+## 为什么选 Workers + Static Assets
+
+过去在 Cloudflare 上托管静态网站，大家习惯用 Cloudflare Pages。但从 2025 年起，Cloudflare 开始推荐新项目统一使用 **Workers + Static Assets**：
+
+| 维度 | Cloudflare Pages | Workers + Static Assets |
+| --- | --- | --- |
+| 静态资源额度 | 免费、无限请求 | 免费、无限请求（不计入 Worker 调用） |
+| 后端入口 | 独立的 `functions/` 目录 | 同项目 `worker/index.ts`，原生支持绑定 |
+| 路由控制 | 依赖 `_routes.json` | 直接通过 `run_worker_first` 声明 |
+| 长期演进 | 维护模式 | Cloudflare 主力推荐方案 |
+
+对个人博客来说，最关键的一行配置是 `run_worker_first`。只要把它限制在 `["/api/*"]`，所有 HTML、CSS、图片和搜索索引请求都会直接从边缘节点返回，不会触达 Worker 代码，也就完全不消耗免费套餐每天 10 万次的 Worker 调用额度。
+
+## 最小可行配置
+
+整个项目的部署配置只靠根目录的一份 `wrangler.jsonc`：
+
+```jsonc
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blog",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [{ "pattern": "blog.xferoni66.top", "custom_domain": true }]
+}
+```
+
+每次本地写完文章，只需要执行最熟悉的两行命令：
+
+```bash
+pnpm build
+git add -A && git commit -m "post: add new note" && git push
+```
+
+> 真正能长期写下去的系统，往往不是功能最全的那一个，而是你半夜写完一段话、敲完 `git push` 就能安心合上电脑的那一个。
+
+## 免费额度到底够不够用
+
+在写下这篇文章时，常见个人博客涉及的 Cloudflare 免费额度大致如下：
+
+| 资源 | 免费额度 | 个人博客典型消耗 |
+| --- | --- | --- |
+| Static Assets 请求 | 不限量 | 全部页面与静态资源 |
+| Workers 调用 | 100,000 次 / 天 | 仅 `/api/*` 请求 |
+| Workers Builds | 3,000 构建分钟 / 月 | 每次推送约 1 分钟 |
+| Web Analytics | 免费、无 Cookie | 轻量前端探针 |
+
+### 留好一扇门，但先别急着搬家具
+
+本站目前在 `worker/api.ts` 里只实现了 `GET /api/health`，点赞与阅读数接口均返回 `501`；前端通过 `src/lib/api.ts` 统一访问后端，在 `health` 响应的 `features` 未包含对应能力之前，按钮会保持隐藏。以后某天真的想加统计或留言，只需取消 D1/KV 绑定的注释，或者把 `PUBLIC_API_BASE` 指向外部服务即可[^2]。
+
+---
+
+<Figure
+  image={desk}
+  alt="木质书桌上的空白笔记本、钢笔与黑咖啡"
+  caption="图 1 · 工具退到幕后之后，留出来的才是写作本身。"
+/>
+
+## 结语
+
+建站其实是一件很容易过度工程化的事。删掉不必要的后端、不必要的常驻进程和不必要的视觉噪音，剩下的部分才经得起时间。
+
+[^1]: 本站仓库保持 Public 以便直接使用基于 GitHub Discussions 的 Giscus 评论，任何敏感密钥都应通过 `wrangler secret put` 注入 Cloudflare 环境，绝不提交进 Git。
+[^2]: 外部后端接入方式与 CORS 注意事项记录在仓库的 `docs/BACKEND.md` 中。
